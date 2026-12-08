@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Suspension Bridge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#061525;overflow:hidden;font-family:Arial}
+canvas{display:block;width:100%;height:100vh}
+#caption{
+position:absolute;bottom:10%;width:100%;
+text-align:center;color:white;font-size:23px;
+font-weight:bold;text-shadow:2px 2px 5px black;
+}
+#tag{position:absolute;top:6%;width:100%;
+text-align:center;color:white;font-size:15px}
+</style>
+</head>
+<body>
+<div id="tag">HOW IT WORKS • 3D ENGINEERING</div>
+<div id="caption">HOW DOES A SUSPENSION BRIDGE WORK?</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9cc9e8);
+scene.fog=new THREE.Fog(0x9cc9e8,15,35);
+
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
+camera.position.set(9,7,13);
+camera.lookAt(0,0,0);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x526b83,2));
+const sun=new THREE.DirectionalLight(0xffffff,3);
+sun.position.set(5,10,8);
+sun.castShadow=true;
+scene.add(sun);
+
+const mat=(color,metalness=0)=>{
+return new THREE.MeshStandardMaterial({color,metalness,roughness:.55});
+};
+
+const red=mat(0xd62920,.3);
+const dark=mat(0x303b45,.5);
+const green=mat(0x637d43);
+const water=mat(0x087caa,.35);
+const ground=new THREE.Mesh(
+new THREE.PlaneGeometry(40,40),green);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-1.7;
+scene.add(ground);
+
+const river=new THREE.Mesh(
+new THREE.PlaneGeometry(30,8),
+water);
+river.rotation.x=-Math.PI/2;
+river.position.set(0,-1.55,0);
+scene.add(river);
+
+function box(x,y,z,sx,sy,sz,material){
+const m=new THREE.Mesh(
+new THREE.BoxGeometry(sx,sy,sz),material);
+m.position.set(x,y,z);
+m.castShadow=true;
+m.receiveShadow=true;
+scene.add(m);
+return m;
+}
+
+// Bridge road
+box(0,0,0,11,.22,1.5,dark);
+
+// Bridge towers
+for(const x of [-3,3]){
+for(const z of [-.65,.65]){
+box(x,1.6,z,.23,3.2,.23,red);
+}
+box(x,3.15,0,.35,.25,1.65,red);
+box(x,1.8,0,.22,.22,1.6,red);
+}
+
+// Road supports
+for(let x=-5;x<=5;x+=.5){
+box(x,-.12,0,.055,.25,1.5,red);
+}
+
+// Suspension cable curves
+function cable(points){
+const curve=new THREE.CatmullRomCurve3(
+points.map(p=>new THREE.Vector3(...p)));
+const tube=new THREE.Mesh(
+new THREE.TubeGeometry(curve,80,.045,8,false),dark);
+scene.add(tube);
+}
+
+for(const z of [-.65,.65]){
+cable([
+[-5,.6,z],[-3,3.35,z],[0,2.1,z],
+[3,3.35,z],[5,.6,z]
+]);
+}
+
+// Vertical hangers
+for(const z of [-.65,.65]){
+for(let x=-2.5;x<=2.5;x+=.5){
+const curveY=2.1+1.25*(Math.abs(x)/3);
+const length=curveY-.15;
+box(x,.15+length/2,z,.035,length,.035,dark);
+}
+}
+
+// Side rails
+for(const z of [-.76,.76]){
+box(0,.18,z,10,.08,.08,red);
+}
+
+// Simple landscape hills
+for(let i=0;i<18;i++){
+const hill=new THREE.Mesh(
+new THREE.SphereGeometry(1,16,12),
+green);
+hill.scale.set(1+Math.random()*2,
+.5+Math.random(),
+1+Math.random()*2);
+hill.position.set(
+(Math.random()-.5)*25,-1.9,
+(Math.random()>.5?1:-1)*(5+Math.random()*7));
+scene.add(hill);
+}
+
+function animate(t){
+requestAnimationFrame(animate);
+const a=t*.00018;
+camera.position.x=9+Math.sin(a)*1.5;
+camera.position.z=13+Math.cos(a)*1.2;
+camera.lookAt(0,.7,0);
+river.material.roughness=.3+Math.sin(t*.001)*.08;
+renderer.render(scene,camera);
+}
+animate(0);
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
